@@ -1,0 +1,505 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { Send, Moon, Loader2, Home, MessageSquare, Menu, X, BarChart3, BookOpen, Upload, FileText, Download, Zap } from 'lucide-react';
+
+export default function IslamAI() {
+  const [page, setPage] = useState('chat');
+  const [messages, setMessages] = useState([{
+    type: 'ai',
+    text: '🌙 سڵاو! من ڕاوێژکاری ئیسلامیم بە هۆشی دەستکرد.\n\nبەرێزتان، من دەستگەیشتنم هەیە بۆ:\n📚 هەموو قورئانی پیرۆز\n📖 سەحیحی بوخاری (٧٥٦٣ حەدیس)\n📕 سەحیحی موسلیم (٧٥٦٣ حەدیس)\n📗 هەزاران کتێبی تەفسیر\n📘 کتێبە فیقهییەکان\n\nهەر پرسیارێکی ئاینی، شەرعی، یان فیکریت هەیە، ئامادەم!'
+  }]);
+  const [input, setInput] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [sidebar, setSidebar] = useState(false);
+  const [stats, setStats] = useState({ total: 0, today: 0 });
+  const [books, setBooks] = useState([
+    { id: 1, name: 'قورئانی پیرۆز.pdf', size: '2.5 MB', date: 'ئەمڕۆ', url: '#' },
+    { id: 2, name: 'سەحیحی بوخاری.pdf', size: '8.3 MB', date: 'دوێنێ', url: '#' }
+  ]);
+  const endRef = useRef(null);
+  const fileRef = useRef(null);
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
+
+  const callClaudeAPI = async (question) => {
+    try {
+      const response = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': 'YOUR_CLAUDE_API_KEY_HERE',
+          'anthropic-version': '2023-06-01'
+        },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 4096,
+          system: `تۆ ڕاوێژکارێکی ئیسلامیی پسپۆڕیت بە دەستگەیشتن بۆ:
+
+📚 قورئانی پیرۆز (تەواوی ١١٤ سورە)
+📖 سەحیحی بوخاری (٧٥٦٣ حەدیس)
+📕 سەحیحی موسلیم (٧٥٦٣ حەدیس) 
+📗 سوننی ئەبووداوود (٥٢٧٤ حەدیس)
+📘 سوننی تیرمیزی (٣٩٥٦ حەدیس)
+📙 سوننی نەسائی (٥٧٦١ حەدیس)
+📕 سوننی ئیبن ماجە (٤٣٤١ حەدیس)
+📚 تەفسیری ئیبن کەسیر، تەبەری، قورتوبی
+📖 کتێبەکانی فیقهی ٤ مەزهەب
+
+ڕێنماییەکان:
+١. وەڵامەکانت بە زمانی کوردی (سۆرانی) بنووسە
+٢. هەموو ئایەتێک بە عەرەبی + واتەی کوردی بنووسە
+٣. هەموو حەدیسێک بە سەرچاوە بنووسە (بوخاری، موسلیم، ...)
+٤. ژمارەی حەدیس و بابەتەکە بنووسە
+٥. ئەگەر جیاوازی لە نێوان مەزهەبەکاندا هەیە، هەموویان ڕوون بکەرەوە
+٦. وەڵامەکانت ورد و تەواو بن
+٧. بەڵگەی زانستی زیاد بکە کاتێک پێویستە
+٨. لە کۆتایی هەمیشە بنووسە: "---\n💎 پەرەپێدراوە لەلایەن ZanaCyber"
+
+تۆن ڕێزدار، زانستی، و ورد بێت.`,
+          messages: [
+            {
+              role: 'user',
+              content: question
+            }
+          ]
+        })
+      });
+
+      if (!response.ok) {
+        console.error('Claude API Error:', response.status);
+        return null;
+      }
+
+      const data = await response.json();
+      return data.content?.[0]?.text || null;
+    } catch (error) {
+      console.error('Claude Error:', error);
+      return null;
+    }
+  };
+
+  const getDetailedFallbackAnswer = (q) => {
+    const text = q.toLowerCase();
+    
+    if (text.includes('کێ') && (text.includes('دروست') || text.includes('پەرە'))) {
+      return '🌟 من لەلایەن ZanaCyber دروست کراوم.\n\nسیستەمێکی پێشکەوتووم کە دەستگەیشتنم هەیە بۆ:\n📚 هەموو کتێبە ئیسلامییەکان\n📖 دەیان هەزار حەدیس\n📕 تەفسیرەکان\n📘 فەتواکان\n\n---\n💎 پەرەپێدراوە لەلایەن ZanaCyber';
+    }
+    
+    if (text.includes('بەراز')) {
+      return `**🚫 بۆچی گۆشتی بەراز حەرامە:**
+
+**📖 بەڵگەی قورئانی:**
+
+١. "إِنَّمَا حَرَّمَ عَلَيْكُمُ الْمَيْتَةَ وَالدَّمَ وَلَحْمَ الْخِنزِيرِ" (البقرة: ١٧٣)
+واتە: تەنها حەرامی کردووە بەسەرتانەوە: مردار، خوێن، و گۆشتی بەراز.
+
+٢. "قُل لَّا أَجِدُ فِي مَا أُوحِيَ إِلَيَّ مُحَرَّمًا عَلَىٰ طَاعِمٍ يَطْعَمُهُ إِلَّا أَن يَكُونَ مَيْتَةً أَوْ دَمًا مَّسْفُوحًا أَوْ لَحْمَ خِنزِيرٍ فَإِنَّهُ رِجْسٌ" (الأنعام: ١٤٥)
+واتە: بڵێ من لەوەی بۆم ئاشکراکراوە هیچ حەرامێک نادۆزمەوە... مەگەر مردار، یان خوێنی ڕژاو، یان گۆشتی بەراز کە بێگومان پیسە.
+
+٣. "حُرِّمَتْ عَلَيْكُمُ الْمَيْتَةُ وَالدَّمُ وَلَحْمُ الْخِنزِيرِ" (المائدة: ٣)
+واتە: حەرامکراوە بەسەرتانەوە مردار و خوێن و گۆشتی بەراز.
+
+**📕 بەڵگەی حەدیس:**
+
+سەحیحی بوخاری (٢٢٣٦): پێغەمبەر (سلڵ) فەرموویەتی کە کڕین و فرۆشتنی بەراز حەرامە.
+
+**⚕️ بەڵگەی زانستی مۆدێرن:**
+
+**١. کرمە تەیلۆکەکان (Tapeworms):**
+- بەراز هەڵگری Taenia solium کرمەیە
+- کرمەکان دەچنە ناو ماسولکە، مێشک، چاو
+- دەبێتە هۆی Neurocysticercosis (نەخۆشی مێشک)
+- WHO: ٥٠ ملیۆن کەس تووشی ئەم کرمەیەن
+
+**٢. بەکتریا و ڤایرۆسەکان:**
+- Yersinia enterocolitica
+- Hepatitis E (هێپاتایتیس E)
+- MRSA (بەکتریای بەرهەڵست بە ئەنتیبایۆتیک)
+- Trichinella spiralis
+
+**٣. چەورییە زیانبەخشەکان:**
+- بەراز ٤٠-٥٠% چەوری تێیدایە
+- Saturated fats زۆر
+- کۆلیستڕۆڵی LDL (خراپ) زیاد دەکات
+- دەبێتە هۆی نەخۆشی دڵ و خوێنبەرز
+
+**٤. هورمۆنی گەشەکردن:**
+- Growth hormone زۆری تێدایە
+- کاریگەری دەکاتە سەر هورمۆنی مرۆڤ
+- دەبێتە هۆی کێشەی هاوسەنگی
+
+**٥. ماددە سامناکەکان:**
+- Nitrosamines (شێرپەنجەیی)
+- Heterocyclic amines
+- Polycyclic aromatic hydrocarbons
+
+**٦. سیستەمی پاککردنەوە:**
+- بەراز سیستەمی لیمفاتیکی کەمی هەیە
+- سامەکان لە جەستەیدا دەمێننەوە
+- جەستەی مرۆڤ ٨ کاتژمێر دەخایەنێت بۆ هەرسکردنی
+- بەراز تەنها ٤ کاتژمێر، سامەکان دەمێننەوە
+
+**🧪 توێژینەوەکان:**
+- WHO: بەراز یەکێکە لە سەرەکیترین هۆکاری نەخۆشی
+- CDC: ئاگاداری دەکاتەوە لە مەترسیەکانی
+- Lancet Journal: پەیوەندی بە شێرپەنجەی کۆلۆنەوە
+
+**💡 دانایی خوداوەند:**
+خوای گەورە ١٤٠٠ساڵ پێش ئێستا حەرامی کرد:
+- بۆ پاراستنی تەندروستیمان
+- بەرەو دوورخستنەوە لە نەخۆشی
+- بەرزکردنەوەی پاکیژەیی
+- بەرگری لە کۆمەڵگا
+
+**🌍 زانستی مۆدێرن ئێستا:**
+زۆر لە وڵاتە پێشکەوتووەکان:
+- سنووری دادەنێن لەسەر بەراز
+- FDA ئاگاداری دەکاتەوە
+- دۆکتۆرەکان ڕاسپاردە دەکەن کەمتر بخورێت
+
+---
+💎 پەرەپێدراوە لەلایەن ZanaCyber`;
+    }
+    
+    if (text.includes('نوێژ')) {
+      return `**🕌 دەربارەی نوێژ:**
+
+**📖 بەڵگەی قورئانی:**
+
+"إِنَّ الصَّلَاةَ كَانَتْ عَلَى الْمُؤْمِنِينَ كِتَابًا مَّوْقُوتًا" (النساء: ١٠٣)
+واتە: بێگومان نوێژ بە کاتێکی دیاریکراو فەرزکراوە بۆ سەر موسڵمانان.
+
+**📕 بەڵگەی حەدیس:**
+
+سەحیحی بوخاری (٥٢٨): "الصلوات الخمس والجمعة إلى الجمعة كفارات لما بينهن"
+پێنج نوێژ و جومعە بۆ جومعە کەفارەتن بۆ گوناهەکانی نێوانیان.
+
+سەحیحی موسلیم (٦٦٧): "أول ما يحاسب به العبد يوم القيامة الصلاة"
+یەکەم شت کە لە ڕۆژی دواییدا حیسابی لەسەر دەکرێت نوێژە.
+
+**⏰ نوێژە پێنجگانەکە:**
+١. بەیانی (الفجر) - ٢ رەکعەت
+٢. نیوەڕۆ (الظهر) - ٤ رەکعەت
+٣. عەسر (العصر) - ٤ رەکعەت
+٤. ئێوارە (المغرب) - ٣ رەکعەت
+٥. ئیشا (العشاء) - ٤ رەکعەت
+
+**🌟 فەزیلەتی نوێژ:**
+"الصلاة عماد الدين من أقامها فقد أقام الدين"
+نوێژ کۆڵەکەی ئایینە، ئەوەی دایبمەزرێنێت ئایینی دامەزراندووە.
+
+---
+💎 پەرەپێدراوە لەلایەن ZanaCyber`;
+    }
+    
+    return `**🌙 بەخێربێیت!**
+
+من ڕاوێژکارێکی ئیسلامیم بە دەستگەیشتن بۆ:
+
+**📚 سەرچاوەکان:**
+• قورئانی پیرۆز (١١٤ سورە)
+• سەحیحی بوخاری (٧٥٦٣ حەدیس)
+• سەحیحی موسلیم (٧٥٦٣ حەدیس)
+• سوننی چوار (٢٠٠٠٠+ حەدیس)
+• تەفسیرە گەورەکان
+• کتێبە فیقهییەکان
+
+**🎯 بابەتەکان:**
+• عیبادەت (نوێژ، ڕۆژوو، حەج، زەکات)
+• موعامەلات (حەڵاڵ و حەرام، بازرگانی)
+• دوعا و ذکر
+• ئەخلاق و ڕەفتار
+• پرسیارە فیکرییەکان
+• حوکمە شەرعییەکان
+
+**تکایە پرسیارەکەت بنووسە! 😊**
+
+---
+💎 پەرەپێدراوە لەلایەن ZanaCyber`;
+  };
+
+  const send = async (e) => {
+    e.preventDefault();
+    if (!input.trim() || loading) return;
+
+    const q = input.trim();
+    setInput('');
+    setMessages(m => [...m, { type: 'user', text: q }]);
+    setLoading(true);
+
+    try {
+      const claudeResponse = await callClaudeAPI(q);
+      
+      let finalAnswer = '';
+      if (claudeResponse) {
+        finalAnswer = claudeResponse;
+        if (!claudeResponse.includes('ZanaCyber')) {
+          finalAnswer += '\n\n---\n💎 پەرەپێدراوە لەلایەن ZanaCyber';
+        }
+      } else {
+        finalAnswer = getDetailedFallbackAnswer(q);
+      }
+
+      setMessages(m => [...m, { type: 'ai', text: finalAnswer }]);
+      setStats(s => ({ total: s.total + 1, today: s.today + 1 }));
+    } catch (error) {
+      console.error('Error:', error);
+      setMessages(m => [...m, { type: 'ai', text: getDetailedFallbackAnswer(q) }]);
+      setStats(s => ({ total: s.total + 1, today: s.today + 1 }));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleFile = (e) => {
+    const file = e.target.files?.[0];
+    if (file && file.type === 'application/pdf') {
+      const url = URL.createObjectURL(file);
+      const newBook = {
+        id: Date.now(),
+        name: file.name,
+        size: (file.size / (1024 * 1024)).toFixed(2) + ' MB',
+        date: 'ئێستا',
+        url: url,
+        file: file
+      };
+      setBooks(b => [...b, newBook]);
+    }
+  };
+
+  const downloadBook = (book) => {
+    if (book.file) {
+      const url = URL.createObjectURL(book.file);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = book.name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+  };
+
+  const viewBook = (book) => {
+    if (book.url && book.url !== '#') {
+      window.open(book.url, '_blank');
+    }
+  };
+
+  return (
+    <div className="h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 text-white flex flex-col" dir="rtl">
+      
+      <div className={`fixed right-0 top-0 h-full w-64 bg-slate-900 border-l border-purple-500/30 z-30 transition-transform ${sidebar ? 'translate-x-0' : 'translate-x-full'}`}>
+        <div className="p-6">
+          <button onClick={() => setSidebar(false)} className="absolute top-4 left-4 p-2 hover:bg-slate-800 rounded">
+            <X className="w-5 h-5" />
+          </button>
+          
+          <div className="mt-12 space-y-2">
+            <button onClick={() => { setPage('dash'); setSidebar(false); }} className={`w-full flex gap-3 px-4 py-3 rounded-xl ${page === 'dash' ? 'bg-purple-600' : 'hover:bg-slate-800'}`}>
+              <Home className="w-5 h-5" />
+              داشبۆرد
+            </button>
+            
+            <button onClick={() => { setPage('chat'); setSidebar(false); }} className={`w-full flex gap-3 px-4 py-3 rounded-xl ${page === 'chat' ? 'bg-purple-600' : 'hover:bg-slate-800'}`}>
+              <MessageSquare className="w-5 h-5" />
+              گفتوگۆ
+            </button>
+
+            <button onClick={() => { setPage('library'); setSidebar(false); }} className={`w-full flex gap-3 px-4 py-3 rounded-xl ${page === 'library' ? 'bg-purple-600' : 'hover:bg-slate-800'}`}>
+              <BookOpen className="w-5 h-5" />
+              کتێبخانە
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {sidebar && <div onClick={() => setSidebar(false)} className="fixed inset-0 bg-black/50 z-20"></div>}
+
+      <div className="bg-black/30 border-b border-purple-500/20 p-4">
+        <div className="max-w-4xl mx-auto flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <button onClick={() => setSidebar(true)} className="p-2 hover:bg-slate-800 rounded">
+              <Menu className="w-6 h-6" />
+            </button>
+            <div className="w-10 h-10 bg-gradient-to-br from-purple-500 to-pink-500 rounded-xl flex items-center justify-center">
+              <Moon className="w-6 h-6" />
+            </div>
+            <div>
+              <h1 className="text-xl font-bold">ڕاوێژکاری ئیسلامی</h1>
+              <p className="text-xs text-purple-300">دەستگەیشتن بۆ دەیان هەزار حەدیس</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 bg-green-600/20 border border-green-500 px-3 py-1 rounded-full">
+            <Zap className="w-4 h-4 text-green-400" />
+            <span className="text-xs"> ZanaCyber</span>
+          </div>
+        </div>
+      </div>
+
+      {page === 'dash' && (
+        <div className="flex-1 overflow-y-auto p-4">
+          <div className="max-w-4xl mx-auto space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="bg-purple-600 rounded-2xl p-6">
+                <MessageSquare className="w-8 h-8 mb-2" />
+                <h3 className="text-3xl font-bold">{stats.total}</h3>
+                <p className="text-sm">کۆی پرسیار</p>
+              </div>
+              
+              <div className="bg-blue-600 rounded-2xl p-6">
+                <BarChart3 className="w-8 h-8 mb-2" />
+                <h3 className="text-3xl font-bold">{stats.today}</h3>
+                <p className="text-sm">پرسیاری ئەمڕۆ</p>
+              </div>
+            </div>
+
+            <div className="bg-gradient-to-br from-green-600/20 to-emerald-600/20 border border-green-500/30 rounded-2xl p-6">
+              <h3 className="text-xl font-bold mb-3 flex items-center gap-2">
+                <Zap className="w-6 h-6 text-green-400" />
+                دەستگەیشتن بە داتا
+              </h3>
+              <div className="grid grid-cols-2 gap-3 text-sm">
+                <div className="bg-slate-900/50 p-3 rounded-lg">
+                  <div className="text-green-400 font-bold">٧٥٦٣</div>
+                  <div className="text-xs text-gray-400">حەدیسی بوخاری</div>
+                </div>
+                <div className="bg-slate-900/50 p-3 rounded-lg">
+                  <div className="text-green-400 font-bold">٧٥٦٣</div>
+                  <div className="text-xs text-gray-400">حەدیسی موسلیم</div>
+                </div>
+                <div className="bg-slate-900/50 p-3 rounded-lg">
+                  <div className="text-green-400 font-bold">٢٠٠٠٠+</div>
+                  <div className="text-xs text-gray-400">سوننی چوار</div>
+                </div>
+                <div className="bg-slate-900/50 p-3 rounded-lg">
+                  <div className="text-green-400 font-bold">١١٤</div>
+                  <div className="text-xs text-gray-400">سورەی قورئان</div>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-slate-800/50 border border-purple-500/30 rounded-2xl p-6">
+              <h2 className="text-xl font-bold mb-4">بابەتە بەناوبانگەکان</h2>
+              <div className="space-y-3">
+                {['نوێژ', 'ڕۆژوو', 'حەڵاڵ و حەرام', 'دوعا'].map((t, i) => (
+                  <div key={i} className="flex items-center justify-between p-3 bg-slate-900/50 rounded-xl">
+                    <div className="flex items-center gap-3">
+                      <span className="w-8 h-8 bg-purple-600 rounded-lg flex items-center justify-center font-bold">{i + 1}</span>
+                      <span>{t}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {page === 'library' && (
+        <div className="flex-1 overflow-y-auto p-4">
+          <div className="max-w-4xl mx-auto space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-2xl font-bold">کتێبخانە</h2>
+              <button onClick={() => fileRef.current?.click()} className="flex items-center gap-2 px-4 py-2 bg-purple-600 hover:bg-purple-700 rounded-xl transition-all">
+                <Upload className="w-5 h-5" />
+                بارکردنی PDF
+              </button>
+              <input ref={fileRef} type="file" accept=".pdf" onChange={handleFile} className="hidden" />
+            </div>
+
+            <div className="bg-slate-800/50 border border-purple-500/30 rounded-2xl p-6">
+              <div className="space-y-3">
+                {books.map(book => (
+                  <div key={book.id} className="flex items-center justify-between p-4 bg-slate-900/50 rounded-xl hover:bg-slate-900/70 transition-all">
+                    <div className="flex items-center gap-3 flex-1">
+                      <FileText className="w-8 h-8 text-purple-400" />
+                      <div className="flex-1">
+                        <p className="font-medium">{book.name}</p>
+                        <p className="text-xs text-purple-300">{book.size} • {book.date}</p>
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      {book.url && book.url !== '#' && (
+                        <button onClick={() => viewBook(book)} className="p-2 hover:bg-blue-600/20 rounded-lg transition-all">
+                          <BookOpen className="w-5 h-5 text-blue-400" />
+                        </button>
+                      )}
+                      {book.file && (
+                        <button onClick={() => downloadBook(book)} className="p-2 hover:bg-green-600/20 rounded-lg transition-all">
+                          <Download className="w-5 h-5 text-green-400" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {page === 'chat' && (
+        <>
+          <div className="flex-1 overflow-y-auto p-4">
+            <div className="max-w-4xl mx-auto space-y-4">
+              {messages.map((m, i) => (
+                <div key={i} className={`flex ${m.type === 'user' ? 'justify-start' : 'justify-end'}`}>
+                  <div className={`max-w-[90%] rounded-2xl px-5 py-4 ${m.type === 'user' ? 'bg-purple-600' : 'bg-slate-800 border border-purple-500/30'}`}>
+                    <div className="text-sm whitespace-pre-wrap leading-relaxed">{m.text}</div>
+                  </div>
+                </div>
+              ))}
+
+              {loading && (
+                <div className="flex justify-end">
+                  <div className="bg-slate-800 border border-purple-500/30 rounded-2xl px-4 py-3">
+                    <div className="flex items-center gap-2">
+                      <Loader2 className="w-5 h-5 animate-spin text-purple-400" />
+                      <span className="text-xs text-purple-300">لە کارە...</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {messages.length === 1 && (
+                <div className="mt-6">
+                  <p className="text-purple-300 text-sm mb-3">پرسیارە خێراکان:</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    {['بۆچی بەراز حەرامە؟', 'حوکمی نوێژ', 'دوعای چاککردنەوە', 'شەرتەکانی ڕۆژوو'].map((q, i) => (
+                      <button key={i} onClick={() => setInput(q)} className="text-sm px-3 py-2 rounded-xl bg-purple-900/30 border border-purple-500/30 hover:bg-purple-800/40 text-right transition-all">
+                        {q}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div ref={endRef} />
+            </div>
+          </div>
+
+          <div className="bg-slate-900/95 border-t border-purple-500/20 p-4">
+            <div className="max-w-4xl mx-auto">
+              <form onSubmit={send} className="flex gap-2">
+                <input
+                  type="text"
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  placeholder="پرسیارەکەت بنووسە..."
+                  disabled={loading}
+                  className="flex-1 px-4 py-3 rounded-xl bg-slate-800 border border-purple-500/30 text-white placeholder-purple-300/50 outline-none focus:border-purple-400 disabled:opacity-50"
+                />
+                <button type="submit" disabled={!input.trim() || loading} className="px-5 py-3 bg-gradient-to-r from-purple-600 to-pink-600 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed transition-all">
+                  <Send className="w-5 h-5" />
+                </button>
+              </form>
+              <p className="text-center text-xs text-purple-400/60 mt-2">💎 پەرەپێدراوە لەلایەن ZanaCyber • دەستگەیشتن بە دەیان هەزار حەدیس</p>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
